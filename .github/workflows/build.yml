@@ -1,0 +1,17 @@
+name: build-and-self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build WindowsIsoDebomber/WindowsIsoDebomber.csproj --configuration Release
+      - run: dotnet run --project WindowsIsoDebomber/WindowsIsoDebomber.csproj --configuration Release -- --self-test

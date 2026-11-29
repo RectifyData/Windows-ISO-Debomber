@@ -1,10 +1,11 @@
 name: build-and-self-test
-
 on:
   push:
     branches: [main]
   pull_request:
-
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -15,3 +16,15 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet build WindowsIsoDebomber/WindowsIsoDebomber.csproj --configuration Release
       - run: dotnet run --project WindowsIsoDebomber/WindowsIsoDebomber.csproj --configuration Release -- --self-test
+      - run: dotnet publish WindowsIsoDebomber/WindowsIsoDebomber.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+      - run: Compress-Archive -Path publish/* -DestinationPath WindowsIsoDebomber-preview-win-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WindowsIsoDebomber-preview-win-x64
+          path: WindowsIsoDebomber-preview-win-x64.zip
+      - if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "preview-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
+          gh release create $tag WindowsIsoDebomber-preview-win-x64.zip --target $env:GITHUB_SHA --prerelease --title "Experimental ISO processing $tag" --notes "Compilation and fixture tests only. No real ISO boot test. Flight signing and activation remain unresolved. Bring your own TimeDefuser, 7-Zip and ADK tools."

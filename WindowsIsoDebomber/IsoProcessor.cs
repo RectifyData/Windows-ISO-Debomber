@@ -29,7 +29,7 @@ internal static class IsoProcessor
         var stderr = proc.StandardError.ReadToEndAsync();
         await proc.WaitForExitAsync();
         var output = await stdout; log(output); log(await stderr);
-        if (proc.ExitCode != 0) throw new IOException($"{Path.GetFileName(exe)} exit code {proc.ExitCode}");
+        if (proc.ExitCode != 0) throw new IOException($"{Path.GetFileName(exe)} exit code {proc.ExitCode}. See processing log for details.");
         return output;
     }
 
@@ -80,9 +80,12 @@ internal static class IsoProcessor
             throw new IOException("Choose an existing ISO.");
         if (!dest.EndsWith(".iso", StringComparison.OrdinalIgnoreCase) || File.Exists(dest) ||
             source.Equals(dest, StringComparison.OrdinalIgnoreCase)) throw new IOException("Choose a new output ISO.");
-        if (!File.Exists(zip) || !File.Exists(adk) || !Directory.Exists(tools)) throw new IOException("Tool paths missing.");
+        if (!File.Exists(zip)) throw new FileNotFoundException("7-Zip executable not found.", zip);
+        if (!File.Exists(adk)) throw new FileNotFoundException("ADK oscdimg executable not found.", adk);
+        if (!Directory.Exists(tools)) throw new DirectoryNotFoundException("TimeDefuser folder not found: " + tools);
         string partial = dest + ".partial.iso", logFile = dest + ".log";
-        if (File.Exists(partial) || File.Exists(logFile)) throw new IOException("Output sidecar already exists.");
+        if (File.Exists(partial)) throw new IOException("An unfinished output ISO exists. Move it aside before retrying.");
+        if (File.Exists(logFile)) logFile = dest + "." + Guid.NewGuid().ToString("N") + ".log";
         string work = Path.Combine(Path.GetTempPath(), "wid-" + Guid.NewGuid().ToString("N"));
         string media = Path.Combine(work, "media"), mount = Path.Combine(work, "mount");
         Directory.CreateDirectory(media); Directory.CreateDirectory(mount);
@@ -117,7 +120,8 @@ internal static class IsoProcessor
             await Run(zip, work, Log, "t", partial);
             Log("Output SHA256: " + Hash(partial)); File.Move(partial, dest);
             Log("Experimental ISO exported. Not verified debombed or bootable.");
-        } catch {
+        } catch (Exception ex) {
+            Log("FAILED: " + ex.ToString());
             if (mounted) {
                 try { await Run(dism, work, Log, "/English", "/Unmount-Image", "/MountDir:" + mount, "/Discard"); mounted = false; }
                 catch { Log("Mount cleanup failed; retained workspace: " + work); }

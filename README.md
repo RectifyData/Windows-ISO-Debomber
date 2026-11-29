@@ -1,24 +1,24 @@
-# Windows ISO Debomber
+# Windows ISO Debomber — experimental ISO processor
 
-A Windows desktop application for inspecting mounted or extracted Windows installation media and creating verified file backups.
+This .NET 8 Windows app wraps the official TimeDefuser offline patcher for prerelease Windows 10 builds 9926–10239. **Kernel-patched media only; not a verified debomber.** Expired flight signatures, activation, and boot compatibility remain unresolved. Use isolated disposable VMs.
 
-**Current status:** inspection and backup foundation. It does not patch Windows binaries or rebuild ISOs. Build 10074 compatibility and expiration removal remain unverified.
+## Requirements
 
-## Using the app
+- Administrator privileges for DISM.
+- Original ISO with install.wim, boot.wim, BIOS and UEFI boot images. ESD/split WIMs unsupported.
+- 7-Zip and Windows ADK Deployment Tools (oscdimg).
+- User-supplied official architecture-matching TimeDefuser offline executables: https://github.com/NevermindExpress/TimeDefuser/releases
+- Sufficient free temporary and output disk space.
 
-1. Mount or extract your ISO, then choose its folder with **Browse**.
-2. Select **Inspect media** to view file fingerprints and the profile status.
-3. Use **Save report** to save the inspection as JSON, or **Back up a file** to create a hash-verified copy.
+Open the app as administrator and select **Process ISO**. Choose source ISO, output ISO, TimeDefuser folder and tool paths. The processor extracts to temporary storage, services every WIM index, validates kernel version, architecture and hashes, rebuilds the ISO, tests archive readability and records SHA-256 hashes in a sidecar log. It never overwrites the input ISO. Failed active mounts are discarded where possible. No signature enforcement bypass is performed.
 
-## Building
+CLI: `WindowsIsoDebomber.exe process <source.iso> <output.iso> <timedefuser-dir> <7z.exe> <oscdimg.exe>`. Existing inspection and backup features remain available.
 
-Install the .NET 8 SDK on Windows, then run:
+## Build and test
 
-```powershell
+```
 dotnet build WindowsIsoDebomber/WindowsIsoDebomber.csproj
-dotnet run --project WindowsIsoDebomber
+dotnet run --project WindowsIsoDebomber -- --self-test
 ```
 
-The existing command-line arguments remain available for automation and the self-test, although the application is built as a Windows GUI executable.
-
-No license has been selected yet. Do not redistribute Windows binaries or ISO content in releases.
+CI fixture tests do not demonstrate actual ISO bootability. Build 10074 and other real media remain untested. Windows binaries and third-party executables are not bundled.

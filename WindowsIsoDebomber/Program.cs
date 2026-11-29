@@ -8,7 +8,7 @@ internal static class Program
     private static int Main(string[] args)
     {
         if (args.Length == 0) { ApplicationConfiguration.Initialize(); Application.Run(new MainForm()); return 0; }
-        if (args[0] is "--help" or "-h") { Console.WriteLine("Usage: debomber inspect <mounted-media-dir> [--out report.json]\n       debomber backup <source> <backup-dir>\n       debomber --self-test"); return 0; }
+        if (args[0] is "--help" or "-h") { Console.WriteLine("Usage: debomber inspect <mounted-media-dir> [--out report.json]\n       debomber backup <source> <backup-dir>\n       debomber process <source.iso> <output.iso> <timedefuser-dir> <7z.exe> <oscdimg.exe>\n       debomber --self-test"); return 0; }
         if (args[0] == "--self-test") return SelfTests.Run();
         try
         {
@@ -16,11 +16,14 @@ internal static class Program
             {
                 "inspect" when args.Length >= 2 => Inspect(args),
                 "backup" when args.Length >= 3 => Backup(args[1], args[2]),
+                "process" when args.Length == 6 => ProcessIso(args),
                 _ => throw new ArgumentException("Invalid command. Use --help.")
             };
         }
         catch (Exception ex) { Console.Error.WriteLine($"Error: {ex.Message}"); return 2; }
     }
+
+    private static int ProcessIso(string[] args) { IsoProcessor.Process(args[1],args[2],args[3],args[4],args[5],Console.WriteLine).GetAwaiter().GetResult(); return 0; }
 
     internal static int Inspect(string[] args)
     {

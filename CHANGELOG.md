@@ -1,0 +1,3 @@
+- Fixed retry failures caused by old logs.
+- Improved tool and processing error messages.
+- Experimental ISO processing; bootability unverified.

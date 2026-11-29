@@ -4,6 +4,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+concurrency:
+  group: iso-preview-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -27,4 +30,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "preview-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
-          gh release create $tag WindowsIsoDebomber-preview-win-x64.zip --target $env:GITHUB_SHA --prerelease --title "Experimental ISO processing $tag" --notes "Compilation and fixture tests only. No real ISO boot test. Flight signing and activation remain unresolved. Bring your own TimeDefuser, 7-Zip and ADK tools."
+          gh release create $tag WindowsIsoDebomber-preview-win-x64.zip --target $env:GITHUB_SHA --prerelease --title "Experimental ISO processing $tag" --notes-file CHANGELOG.md

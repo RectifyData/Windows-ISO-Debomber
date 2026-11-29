@@ -27,7 +27,7 @@ public sealed class MainForm : Form
         browse.Click += (_, _) => { using var dialog = new FolderBrowserDialog { Description = "Select the mounted or extracted Windows ISO folder" }; if (dialog.ShowDialog(this) == DialogResult.OK) path.Text = dialog.SelectedPath; };
         selection.Controls.Add(path, 0, 0); selection.Controls.Add(browse, 1, 0); root.Controls.Add(selection, 0, 1);
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true };
-        actions.Controls.AddRange([inspect, save, backup]); root.Controls.Add(actions, 0, 2);
+        var process = new Button { Text = "Process ISO…", AutoSize = true }; process.Click += (_, _) => { using var dialog = new IsoProcessForm(); dialog.ShowDialog(this); }; actions.Controls.AddRange([inspect, save, backup, process]); root.Controls.Add(actions, 0, 2);
         root.Controls.Add(report, 0, 3); Controls.Add(root); Controls.Add(status);
         inspect.Click += async (_, _) => await InspectAsync();
         save.Click += (_, _) => SaveReport();
